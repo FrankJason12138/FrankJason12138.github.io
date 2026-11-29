@@ -294,20 +294,9 @@ console.log("=== 16PF SCRIPT INITIALIZING ===");
         div.id = 'pf-btns';
         div.style.textAlign = 'center';
         div.style.marginTop = '20px';
-        const btn = document.createElement('button');
-        btn.innerText = '导出测评结果 (HTML)';
-        btn.className = 'bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-full shadow-md';
-        btn.onclick = () => {
-            const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>16PF结果</title></head><body>${container.innerHTML}</body></html>`;
-            const blob = new Blob([html], {type: 'text/html'});
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a'); a.href = url; a.download = '16PF测评结果.html'; a.click();
-        };
-        div.appendChild(btn);
         const pdfBtn = document.createElement('button');
         pdfBtn.innerText = '导出测评结果 (PDF)';
         pdfBtn.className = 'bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-full shadow-md';
-        pdfBtn.style.marginLeft = '10px';
         pdfBtn.onclick = async () => {
             pdfBtn.disabled = true;
             const old = pdfBtn.innerText;
@@ -328,6 +317,19 @@ console.log("=== 16PF SCRIPT INITIALIZING ===");
             }
         };
         div.appendChild(pdfBtn);
+
+        // HTML 导出仅作 PDF 失败时的兜底入口，不作为主动推荐项
+        const btn = document.createElement('button');
+        btn.innerText = '导出测评结果 (HTML)';
+        btn.className = 'bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-full shadow-md';
+        btn.style.marginLeft = '10px';
+        btn.onclick = () => {
+            const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>16PF结果</title></head><body>${container.innerHTML}</body></html>`;
+            const blob = new Blob([html], {type: 'text/html'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = '16PF测评结果.html'; a.click();
+        };
+        div.appendChild(btn);
         container.appendChild(div);
 
         // Email section

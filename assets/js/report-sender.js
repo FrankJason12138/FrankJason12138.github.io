@@ -95,10 +95,15 @@
      */
     async function storeReport(body, mimeType, isPdf) {
         try {
+            // PDF 走 JSON 协议，Worker 才能保留中文文件名；
+            // 直接以 application/pdf 裸传会被 Worker 固定命名为 report.pdf。
+            const payload = isPdf
+                ? JSON.stringify({ type: 'pdf', body: body, filename: '16PF人格测评报告.pdf' })
+                : body;
             const storeRes = await sendWithTimeout(REPORT_STORE_URL, {
                 method: 'POST',
-                headers: { 'Content-Type': mimeType },
-                body: body
+                headers: { 'Content-Type': isPdf ? 'application/json' : mimeType },
+                body: payload
             }, STORE_TIMEOUT_MS);
 
             if (!storeRes.ok) {
