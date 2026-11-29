@@ -219,6 +219,75 @@ console.log("=== 16PF SCRIPT INITIALIZING ===");
         });
     }
 
+    // ===== 16PF 报告 HTML 组装（供导出 / 邮件 / PDF 共用）=====
+    function buildPfReportHtml(container) {
+        const canvas = document.getElementById('myRadarChart');
+        const imgData = canvas ? canvas.toDataURL('image/png') : '';
+        return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>16PF测评报告</title><style>body{font-family:'Microsoft YaHei',Arial,sans-serif;max-width:800px;margin:20px auto;padding:20px;line-height:1.8;color:#333}</style></head><body><h2 style="color:#006400;text-align:center;">16PF 人格测评报告</h2>${container.innerHTML}${imgData ? `<div style="text-align:center;margin-top:20px;"><img src="${imgData}" style="max-width:100%;"></div>` : ''}<p style="font-size:12px;color:#666;text-align:center;margin-top:30px;">*测评结果仅供参考，不作为临床诊断依据。</p></body></html>`;
+    }
+
+    // ===== 浏览器端生成 PDF（html2canvas 截图 + jsPDF A4 分页）=====
+    function buildPfReportElement(container) {
+        const canvas = document.getElementById('myRadarChart');
+        const imgData = canvas ? canvas.toDataURL('image/png') : '';
+        const wrapper = document.createElement('div');
+        wrapper.id = 'pf-pdf-source';
+        wrapper.style.cssText = 'position:fixed;left:-10000px;top:0;width:800px;background:#ffffff;padding:24px;font-family:"Microsoft YaHei",Arial,sans-serif;line-height:1.8;color:#333;';
+        wrapper.innerHTML = `<h2 style="color:#006400;text-align:center;">16PF 人格测评报告</h2>${container.innerHTML}${imgData ? `<div style="text-align:center;margin-top:20px;"><img src="${imgData}" style="max-width:100%;"></div>` : ''}<p style="font-size:12px;color:#666;text-align:center;margin-top:30px;">*测评结果仅供参考，不作为临床诊断依据。</p>`;
+        document.body.appendChild(wrapper);
+        return wrapper;
+    }
+
+    async function generatePfPdf(container) {
+        if (typeof window.html2canvas !== 'function' || !window.jspdf || !window.jspdf.jsPDF) {
+            throw new Error('PDF 依赖未加载');
+        }
+        const node = buildPfReportElement(container);
+        try {
+            const canvas = await window.html2canvas(node, {
+                scale: 2,
+                backgroundColor: '#ffffff',
+                useCORS: true,
+                logging: false,
+                windowWidth: node.scrollWidth
+            });
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+            const pageW = pdf.internal.pageSize.getWidth();
+            const pageH = pdf.internal.pageSize.getHeight();
+            const margin = 12;
+            const imgW = pageW - margin * 2;
+            const imgH = canvas.height * imgW / canvas.width;
+            const usableH = pageH - margin * 2;
+            let remaining = imgH;
+            let offset = 0;
+            let page = 0;
+            while (remaining > 0) {
+                if (page > 0) pdf.addPage();
+                pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', margin, margin - offset, imgW, imgH);
+                remaining -= usableH;
+                offset += usableH;
+                page += 1;
+            }
+            return pdf.output('blob');
+        } finally {
+            if (node && node.parentNode) node.parentNode.removeChild(node);
+        }
+    }
+
+    function blobToBase64(blob) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                const result = reader.result || '';
+                const idx = result.indexOf(',');
+                resolve(idx >= 0 ? result.slice(idx + 1) : result);
+            };
+            reader.onerror = () => reject(new Error('PDF 编码失败'));
+            reader.readAsDataURL(blob);
+        });
+    }
+
     function addPfButtons(container) {
         if (document.getElementById('pf-btns')) return;
         const div = document.createElement('div');
@@ -235,8 +304,32 @@ console.log("=== 16PF SCRIPT INITIALIZING ===");
             const a = document.createElement('a'); a.href = url; a.download = '16PF测评结果.html'; a.click();
         };
         div.appendChild(btn);
+        const pdfBtn = document.createElement('button');
+        pdfBtn.innerText = '导出测评结果 (PDF)';
+        pdfBtn.className = 'bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-full shadow-md';
+        pdfBtn.style.marginLeft = '10px';
+        pdfBtn.onclick = async () => {
+            pdfBtn.disabled = true;
+            const old = pdfBtn.innerText;
+            pdfBtn.innerText = '正在生成 PDF...';
+            try {
+                const blob = await generatePfPdf(container);
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = '16PF人格测评报告.pdf';
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(url), 5000);
+            } catch (err) {
+                alert('PDF 生成失败：' + (err && err.message ? err.message : '未知错误') + '，可改用 HTML 导出。');
+            } finally {
+                pdfBtn.disabled = false;
+                pdfBtn.innerText = old;
+            }
+        };
+        div.appendChild(pdfBtn);
         container.appendChild(div);
-        
+
         // Email section
         const emailDiv = document.createElement('div');
         emailDiv.style.marginTop = '30px';
@@ -256,13 +349,25 @@ console.log("=== 16PF SCRIPT INITIALIZING ===");
                 return;
             }
 
-            const canvas = document.getElementById('myRadarChart');
-            const imgData = canvas ? canvas.toDataURL('image/png') : '';
-            const fullHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>16PF测评报告</title><style>body{font-family:'Microsoft YaHei',Arial,sans-serif;max-width:800px;margin:20px auto;padding:20px;line-height:1.8;color:#333}</style></head><body><h2 style="color:#006400;text-align:center;">16PF 人格测评报告</h2>${container.innerHTML}${imgData ? `<div style="text-align:center;margin-top:20px;"><img src="${imgData}" style="max-width:100%;"></div>` : ''}<p style="font-size:12px;color:#666;text-align:center;margin-top:30px;">*测评结果仅供参考，不作为临床诊断依据。</p></body></html>`;
+            const fullHtml = buildPfReportHtml(container);
 
-            const result = await window.ReportSender.sendFullReport(email, '16PF 人格测评报告', fullHtml);
+            // 优先生成 PDF 附件；失败则由 ReportSender 自动降级为 HTML 报告
+            let pdfBase64 = '';
+            try {
+                const pdfBlob = await generatePfPdf(container);
+                pdfBase64 = await blobToBase64(pdfBlob);
+            } catch (err) {
+                console.warn('[16PF邮件发送] PDF 生成失败，降级为 HTML 报告:', (err && err.message) || err);
+            }
+
+            const result = await window.ReportSender.sendFullReport(email, '16PF 人格测评报告', fullHtml, pdfBase64 ? {
+                filename: '16PF人格测评报告.pdf',
+                base64: pdfBase64
+            } : null);
             if (result.ok) {
-                status.innerText = '✅ 报告已发送，请检查邮箱（含垃圾邮件箱）。';
+                status.innerText = result.format === 'pdf'
+                    ? '✅ 报告已发送（PDF 附件），请检查邮箱（含垃圾邮件箱）。'
+                    : '✅ 报告已发送（网页链接），请检查邮箱（含垃圾邮件箱）。';
             } else {
                 status.innerText = '❌ 发送失败：' + (result.error || '未知错误');
                 console.error('[16PF邮件发送]', result.error);

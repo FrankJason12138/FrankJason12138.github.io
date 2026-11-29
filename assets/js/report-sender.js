@@ -87,62 +87,136 @@
     }
 
     /**
-     * 发送完整报告邮件（报告托管 + 链接）
-     * 流程：上传完整 HTML 到 Cloudflare Worker → 获得短链接 → 邮件发送链接
-     * 
+     * 上传报告到托管服务，兼容新旧 Worker 返回格式
+     * @param {string} body      报告正文
+     * @param {string} mimeType  'text/html' 或 'application/pdf'
+     * @param {boolean} isPdf
+     * @returns {Promise<{url:string, downloadUrl?:string}|null>}
+     */
+    async function storeReport(body, mimeType, isPdf) {
+        try {
+            const storeRes = await sendWithTimeout(REPORT_STORE_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': mimeType },
+                body: body
+            }, STORE_TIMEOUT_MS);
+
+            if (!storeRes.ok) {
+                console.warn('[报告托管] 上传失败 HTTP', storeRes.status);
+                return null;
+            }
+            const data = await storeRes.json();
+            if (!data) return null;
+            const url = data.url || data.viewUrl || (data.id ? (data.downloadUrl || (REPORT_STORE_URL.replace(/\/store\/?$/, '') + '/view/' + data.id)) : null);
+            if (!url) return null;
+            return { url: url, downloadUrl: data.downloadUrl || null, id: data.id || null };
+        } catch (err) {
+            console.warn('[报告托管] 上传失败:', err.message);
+            return null;
+        }
+    }
+
+    /**
+     * 生成带链接按钮的邮件正文
+     */
+    function linkSummaryHtml(subject, url, label) {
+        return `
+            <h2 style="color:#006400;text-align:center;margin-bottom:16px;">${subject}</h2>
+            <p style="text-align:center;font-size:15px;line-height:1.8;">
+                您的测评报告已生成，请点击下方按钮查看完整报告。<br>
+                <a href="${url}" style="display:inline-block;margin-top:16px;padding:12px 28px;background:#006400;color:#fff;text-decoration:none;border-radius:8px;font-weight:bold;font-size:16px;">${label || '查看完整报告'}</a>
+            </p>
+            <p style="text-align:center;color:#9ca3af;font-size:12px;margin-top:12px;margin-bottom:0;">链接地址：${url}</p>
+        `;
+    }
+
+    /**
+     * 发送完整报告邮件
+     * 优先顺序：PDF 附件 → PDF 下载链接 → HTML 网页链接 → 精简摘要
+     *
      * @param {string} email    收件人邮箱
      * @param {string} subject  邮件主题
-     * @param {string} fullHtml 完整报告 HTML（建议包含完整 <html> 外壳）
-     * @returns {Promise<{ok:boolean, error?:string, url?:string}>}
+     * @param {string} fullHtml 完整报告 HTML（降级用）
+     * @param {{filename:string, base64:string}|null} pdf PDF 附件（可选）
+     * @returns {Promise<{ok:boolean, error?:string, url?:string, format?:string}>}
      */
-    async function sendFullReport(email, subject, fullHtml) {
+    async function sendFullReport(email, subject, fullHtml, pdf) {
         if (!email || !subject || !fullHtml) {
             return { ok: false, error: '参数不完整' };
         }
 
-        // 步骤1：尝试上传报告到托管服务
-        let viewUrl = null;
-        try {
-            const storeRes = await sendWithTimeout(REPORT_STORE_URL, {
-                method: 'POST',
-                headers: { 'Content-Type': 'text/html' },
-                body: fullHtml
-            }, STORE_TIMEOUT_MS);
-
-            if (storeRes.ok) {
-                const data = await storeRes.json();
-                if (data && data.status === 'success' && data.url) {
-                    viewUrl = data.url;
+        // 步骤1：PDF 附件优先
+        if (pdf && pdf.base64) {
+            try {
+                const result = await sendMailWithRetry({
+                    email: email,
+                    subject: subject,
+                    body: wrapBody(
+                        `<h2 style="color:#006400;text-align:center;margin-bottom:16px;">${subject}</h2>
+                         <p style="text-align:center;font-size:15px;line-height:1.8;">完整报告已作为 PDF 附件发送，请查收邮件附件。</p>`,
+                        'PDF 报告可直接保存、打印与转发；附件名：' + (pdf.filename || 'report.pdf')
+                    ),
+                    attachment: {
+                        filename: pdf.filename || 'report.pdf',
+                        content: pdf.base64
+                    }
+                }, MAX_RETRIES);
+                if (result.ok) {
+                    return { ok: true, format: 'pdf' };
                 }
+                console.warn('[报告邮件] PDF 附件发送失败，转为链接模式:', result.error);
+            } catch (err) {
+                console.warn('[报告邮件] PDF 附件发送异常，转为链接模式:', err && err.message);
             }
-        } catch (err) {
-            console.warn('[报告托管] 上传失败:', err.message);
         }
 
-        // 步骤2：如果上传成功，邮件发链接；否则降级为精简摘要
-        if (viewUrl) {
-            const summaryHtml = `
-                <h2 style="color:#006400;text-align:center;margin-bottom:16px;">${subject}</h2>
-                <p style="text-align:center;font-size:15px;line-height:1.8;">
-                    您的测评报告已生成，请点击下方按钮查看完整报告。<br>
-                    <a href="${viewUrl}" style="display:inline-block;margin-top:16px;padding:12px 28px;background:#006400;color:#fff;text-decoration:none;border-radius:8px;font-weight:bold;font-size:16px;">查看完整报告</a>
-                </p>
-                <p style="text-align:center;color:#9ca3af;font-size:12px;margin-top:12px;">链接地址：${viewUrl}</p>
-            `;
+        // 步骤2：上传 PDF 并发下载链接
+        if (pdf && pdf.base64) {
+            const stored = await storeReport(pdf.base64, 'application/pdf', true);
+            if (stored) {
+                const result = await send({
+                    email: email,
+                    subject: subject,
+                    summaryHtml: linkSummaryHtml(subject, stored.url, '下载 PDF 报告'),
+                    tip: '报告链接 7 天内有效，建议及时查看或保存。'
+                });
+                if (result.ok) {
+                    return { ok: true, format: 'link', url: stored.url };
+                }
+                console.warn('[报告邮件] PDF 链接邮件发送失败，转为 HTML 模式:', result.error);
+            }
+        }
+
+        // 步骤3：降级为 HTML 报告（上传完整 HTML 发网页链接）
+        const storedHtml = await storeReport(fullHtml, 'text/html', false);
+        if (storedHtml) {
             const result = await send({
                 email: email,
                 subject: subject,
-                summaryHtml: summaryHtml,
+                summaryHtml: linkSummaryHtml(subject, storedHtml.url, '查看完整报告'),
                 tip: '报告链接 7 天内有效，建议及时查看或导出保存。'
             });
-            return { ...result, url: viewUrl };
+            if (result.ok) {
+                return { ok: true, format: 'html', url: storedHtml.url };
+            }
+            console.warn('[报告邮件] HTML 链接邮件发送失败，转为精简摘要:', result.error);
         }
 
-        // 降级：报告托管服务未部署或不可用，发精简版
-        console.warn('[报告托管] 未部署，降级为精简摘要模式');
+        // 步骤4：最终降级为精简摘要
+        console.warn('[报告托管] 不可用，降级为精简摘要模式');
+        const fallback = await send({
+            email: email,
+            subject: subject,
+            summaryHtml: `<h2 style="color:#006400;text-align:center;margin-bottom:16px;">${subject}</h2>
+                          <p style="font-size:15px;line-height:1.8;">您的测评报告已生成，但本次以网页报告形式发送失败。请返回测评页面使用"导出测评结果"保存完整报告。</p>`,
+            tip: '如需邮件接收完整 PDF，请稍后重试或联系报告服务维护者。'
+        });
+        if (fallback.ok) {
+            return { ok: true, format: 'summary' };
+        }
         return {
             ok: false,
-            error: '完整报告发送失败：报告托管服务未部署。\n\n解决方案：\n1. 部署 cloudflare/report-worker.js 到你的 Cloudflare Worker\n2. 将域名绑定到 report-sender.js 的 REPORT_STORE_URL 配置中\n3. 重新测试即可发送完整报告。\n\n临时方案：请使用页面上的"导出测评结果"功能保存完整报告到本地。'
+            error: '完整报告发送失败：报告托管服务不可用且精简摘要邮件也未能送达。\n\n临时方案：请使用页面上的"导出测评结果 (PDF)"功能保存完整报告到本地。'
         };
     }
 

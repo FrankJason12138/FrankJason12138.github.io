@@ -153,6 +153,94 @@ tags: 心理咨询 心理量表 心理测试 卡特尔 人格测试 MBTI 16PF �
         z-index: 9999;
         box-shadow: 0 4px 10px rgba(0,0,0,0.2);
     }
+    /* ===== 16PF 测评指导语（结构化排版，独立前缀，不影响其他量表）===== */
+    #quiz-intro {
+        margin-top: 32px;
+        padding: 0 16px;
+    }
+    .kf-instructions {
+        max-width: 720px;
+        margin-inline: auto;
+        padding: 28px 24px;
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        color: #374151;
+        text-align: center;
+    }
+    .kf-instructions__title {
+        margin: 0 0 14px;
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #065f46;
+        letter-spacing: 0.05em;
+    }
+    .kf-instructions__lead {
+        margin: 0 0 18px;
+        font-size: 0.95rem;
+        line-height: 1.9;
+        color: #4b5563;
+        text-wrap: pretty;
+    }
+    .kf-instructions__list {
+        margin: 0 auto;
+        padding-inline-start: 1.5em;
+        max-width: 560px;
+        text-align: left;
+    }
+    .kf-instructions__list li {
+        margin-bottom: 8px;
+        font-size: 0.95rem;
+        line-height: 1.85;
+        color: #374151;
+    }
+    .kf-instructions__list li::marker {
+        color: #059669;
+        font-weight: 700;
+    }
+    .kf-instructions__notes {
+        margin: 18px auto 0;
+        padding: 14px 18px;
+        max-width: 560px;
+        list-style: none;
+        text-align: left;
+        background: #f0fdf4;
+        border: 1px solid #bbf7d0;
+        border-radius: 10px;
+    }
+    .kf-instructions__notes li {
+        position: relative;
+        padding-left: 18px;
+        font-size: 0.9rem;
+        line-height: 1.8;
+        color: #166534;
+    }
+    .kf-instructions__notes li::before {
+        content: "";
+        position: absolute;
+        left: 2px;
+        top: 0.72em;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #16a34a;
+    }
+    @media (max-width: 640px) {
+        .kf-instructions {
+            padding: 22px 16px;
+        }
+        .kf-instructions__title {
+            font-size: 1.1rem;
+        }
+        .kf-instructions__lead,
+        .kf-instructions__list li {
+            font-size: 0.9rem;
+        }
+        .kf-instructions__list {
+            padding-inline-start: 1.3em;
+        }
+    }
 </style>
 
 <div class="bg-green-400 py-20">
@@ -179,12 +267,21 @@ tags: 心理咨询 心理量表 心理测试 卡特尔 人格测试 MBTI 16PF �
 </div>
 
 <div id="quiz-intro">
-    <h4 class="text-center mt-8 px-4">本测验共有187道题目, 都是有关个人的兴趣和态度等问题.每个人对这些问题是会有不同看法的,回答也是不同的因而对问题如何回答，并没有对与不对之分,只是表明你对这些问题的态度.请你要尽量表达个人的意见,不要有顾虑。应当记住的是：<br> 
-1.	每一测题只能选择一个答案；<br> 
-2.	不可漏掉任何测题；<br> 
-3.	尽量不选择(B)这个答案；<br> 
-4.	本测验不计时间，但应凭自己的直觉反应进行作答，不要迟疑不决，拖延时间。一定要在一个小时以内完成整个测验。<br> 
-5.	有些题目你可能从未思考过，或者感到不太容易回答。对于这样的题目，同样要求你做出一种倾向性的选择。</h4>
+    <section class="kf-instructions" aria-labelledby="kf-guide-title">
+    <h4 id="kf-guide-title" class="kf-instructions__title">测评说明</h4>
+    <p class="kf-instructions__lead">本测验共有 187 道题目，都与个人的兴趣和态度有关。每个人对这些问题的看法不同，回答自然也不同，因此没有对错之分，只是表明你自己的态度。请尽量表达个人的真实意见，不要有顾虑。</p>
+    <ol class="kf-instructions__list">
+        <li>每一测题只能选择一个答案；</li>
+        <li>不可漏掉任何测题；</li>
+        <li>尽量不选择（B）这个答案；</li>
+        <li>本测验不计时间，但应凭自己的直觉反应作答，不要迟疑不决、拖延时间，尽量在一个小时以内完成；</li>
+        <li>有些题目你可能从未思考过，或者感到不太容易回答。对于这样的题目，同样要求你做出一种倾向性的选择。</li>
+    </ol>
+    <ul class="kf-instructions__notes">
+        <li>请在安静、不被打扰的环境下完成，过程中尽量不要中途退出。</li>
+        <li>结果反映的是你此刻的状态，不同时间、不同情境下会有差异。</li>
+    </ul>
+</section>
 
 <div class="max-w-6xl mx-auto px-4 py-8">
     <div id="quiz-container">
@@ -1513,6 +1610,8 @@ tags: 心理咨询 心理量表 心理测试 卡特尔 人格测试 MBTI 16PF �
         <canvas id="myRadarChart" width="600" height="600"></canvas>
     </div>
     <p id="resultDisplay" class="text-center mt-4"></p>
+    <script src="{{ '/assets/js/vendor/html2canvas.min.js' | relative_url }}"></script>
+    <script src="{{ '/assets/js/vendor/jspdf.umd.min.js' | relative_url }}"></script>
     <script src="{{ '/assets/js/report-sender.js' | relative_url }}"></script>
     <script src="{{ '/assets/js/script.js' | relative_url }}"></script>
     <script>
