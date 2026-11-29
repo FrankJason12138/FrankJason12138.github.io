@@ -543,7 +543,6 @@ tags: 心理咨询 心理量表 心理测试 SAS 焦虑症 焦虑测评  交互�
 
 </body>
 </html>
-## 支付宝扫码购买
-<a href="https://shop.dittopsych.xyz/#/3/detail" target="_blank">
-    <img src="/assets/icons/alipay-logo.svg" alt="支付宝" style="width: 150px;">
-</a>
+## 获取完整测评报告
+
+本页面仅提供在线自评。如需详细测评报告（含各维度得分、常模对照与结果解读），请进入或搜索**「思古心」**小程序获取详情。

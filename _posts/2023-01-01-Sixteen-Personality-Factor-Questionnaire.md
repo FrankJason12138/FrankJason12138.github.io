@@ -1645,13 +1645,10 @@ function openKf() {
 </script>
 
 <div style="margin-top: 40px; text-align: center; border-top: 1px solid #eee; padding-top: 20px;">
-    <h2>支付宝扫码购买</h2>
-    <div style="margin-bottom: 20px;">
-        <img src="{{ '/assets/icons/alipay-logo.svg' | relative_url }}" alt="支付宝" style="width: 150px;">
-    </div>
-    <a href="https://shop.dittopsych.xyz/#/3/detail" target="_blank" style="text-decoration: none; color: #006400; font-weight: bold; font-size: 18px;">
-        点击前往购买页
-    </a>
+    <h2>获取完整测评报告</h2>
+    <p style="font-size: 16px; color: #555; line-height: 1.8; margin: 12px auto 0; max-width: 520px;">
+        本页面仅提供在线自评。如需详细测评报告（含各维度得分、常模对照与结果解读），请进入或搜索<b>「思古心」</b>小程序获取详情。
+    </p>
 </div>
 
 

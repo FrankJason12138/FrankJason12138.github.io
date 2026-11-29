@@ -381,12 +381,10 @@ min-height: 20px;
 <p id="resultDisplay" class="text-center mt-4 text-lg"></p>
 <script src="{{ '/assets/js/scriptSDS.js' | relative_url }}"></script>
 <div style="margin-top: 40px; text-align: center; border-top: 1px solid #eee; padding-top: 20px;">
-<h3>支持与购买</h3>
-<div style="display: flex; justify-content: center; align-items: center; gap: 40px; flex-wrap: wrap;" markdown="1">
-<a href="https://shop.dittopsych.xyz/#/1/detail" target="_blank">
-<img src="/assets/icons/alipay-logo.svg" alt="支付宝" style="width: 150px;">
-</a>
-</div>
+<h3>获取完整测评报告</h3>
+<p style="font-size: 16px; color: #555; line-height: 1.8; margin: 12px auto 0; max-width: 520px;">
+本页面仅提供在线自评。如需详细测评报告（含各维度得分、常模对照与结果解读），请进入或搜索<b>「思古心」</b>小程序获取详情。
+</p>
 </div>
 <script>
 (function () {
