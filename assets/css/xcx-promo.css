@@ -1,0 +1,66 @@
+/* ============================================================
+   思古心 小程序推广码
+   - .xcx-promo   推文底部的横版「微信搜一搜」宣传码
+   - .xcx-code    主页的独立小程序码（圆形）
+   ============================================================ */
+
+.xcx-promo {
+  width: 720px;
+  margin: 40px auto 8px;
+  padding: 24px 24px 20px;
+  box-sizing: border-box;
+  text-align: center;
+  background: #fffdf7;
+  border: 1px solid #ece4d0;
+  border-radius: 10px;
+}
+
+.xcx-promo__img {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 6px;
+}
+
+.xcx-promo__tip {
+  margin: 16px 0 0;
+  font-size: 14px;
+  line-height: 22px;
+  color: #8a7a52;
+  letter-spacing: 0.5px;
+}
+
+/* 主页：小程序码 */
+.xcx-code {
+  display: block;
+  width: 160px;
+  height: 160px;
+  margin: 0 auto;
+  border-radius: 50%;
+  box-shadow: 0 2px 10px rgba(80, 68, 20, 0.12);
+}
+
+.xcx-code-block {
+  margin: 28px auto 0;
+  text-align: center;
+}
+
+.xcx-code-block__tip {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: #8a7a52;
+}
+
+@media screen and (max-width: 768px) {
+  .xcx-promo {
+    width: 92%;
+    padding: 18px 16px 16px;
+  }
+  .xcx-promo__tip {
+    font-size: 13px;
+    line-height: 20px;
+  }
+}
