@@ -41,36 +41,6 @@
       {{ page.content }}
     </article>
 
-    <!-- Google AdSense 文章内广告（fluid in-article，slot 1349141929） -->
-    <!-- 加载脚本 adsbygoogle.js 已在 post-head.html 的 <head> 中引入，此处不再重复引入 -->
-    <!-- Google 建议放在正文第二段之后：下面的脚本把广告位插到第二个顶层段落后面； -->
-    <!-- 顶层段落不足两段时（测评、量表这类以 HTML 块为主的页面）退回正文末尾，避免打乱原有排版 -->
-    <template id="adInArticle">
-      <ins class="adsbygoogle"
-           style="display:block"
-           data-ad-format="fluid"
-           data-ad-layout-key="-6t+ed+2i-1n-4w"
-           data-ad-client="ca-pub-5096773500981125"
-           data-ad-slot="1349141929"></ins>
-    </template>
-    <script>
-      (function () {
-        var tpl = document.getElementById('adInArticle');
-        var article = document.getElementById('postArticle');
-        if (!tpl || !article) return;
-        var ins = tpl.content.firstElementChild.cloneNode(true);
-        var paras = Array.prototype.filter.call(article.children, function (el) {
-          return el.tagName === 'P';
-        });
-        if (paras.length >= 2) {
-          paras[1].insertAdjacentElement('afterend', ins);
-        } else {
-          article.appendChild(ins);
-        }
-        (adsbygoogle = window.adsbygoogle || []).push({});
-      })();
-    </script>
-
     <!-- 小程序推广码：每篇推文底部 -->
     <section class="xcx-promo">
       <img class="xcx-promo__img" src="{{ '/assets/img/xcx-promo-wide.jpg' | relative_url }}" alt="思古心 微信搜一搜" loading="lazy" decoding="async">
