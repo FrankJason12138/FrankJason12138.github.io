@@ -21,7 +21,7 @@ avatar: '/assets/img/profile.png'
 # 功能设置
 search: true
 nightMode: true
-mathjax: true
+mathjax: false
 
 # 添加Waline配置（改用官方托管服务）
 comments:
