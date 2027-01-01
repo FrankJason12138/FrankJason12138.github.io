@@ -41,6 +41,44 @@
       {{ page.content }}
     </article>
 
+    <!-- 相关阅读：按标签自动匹配，最多 3 篇（内链权重 + 降低跳出） -->
+    {% assign has_related = false %}
+    {% if page.tags.size > 0 %}
+      {% for tag in page.tags %}
+        {% for p in site.tags[tag] %}
+          {% if p.url != page.url %}
+            {% assign has_related = true %}
+            {% break %}
+          {% endif %}
+        {% endfor %}
+        {% if has_related %}{% break %}{% endif %}
+      {% endfor %}
+    {% endif %}
+    {% if has_related %}
+    <section class="related">
+      <div class="related__title">相关阅读</div>
+      <div class="related__list">
+        {% assign count = 0 %}
+        {% assign seen = '' %}
+        {% for tag in page.tags %}
+          {% for p in site.tags[tag] %}
+            {% if count < 3 and p.url != page.url %}
+              {% assign key = p.url | append: '|' %}
+              {% unless seen contains key %}
+                {% assign seen = seen | append: key %}
+                {% assign count = count | plus: 1 %}
+                <a class="related__item" href="{{ p.url | relative_url }}">
+                  <span class="related__item-title">{{ p.title }}</span>
+                  <span class="related__item-date">{{ p.date | date: "%Y.%m.%d" }}</span>
+                </a>
+              {% endunless %}
+            {% endif %}
+          {% endfor %}
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
     <!-- 小程序推广码：每篇推文底部 -->
     <section class="xcx-promo">
       <img class="xcx-promo__img" src="{{ '/assets/img/xcx-promo-wide.jpg' | relative_url }}" alt="思古心 微信搜一搜" loading="lazy" decoding="async">
@@ -164,6 +202,42 @@
   <script src="https://cdn.jsdelivr.net/npm/blueimp-md5@2.19.0/js/md5.min.js"></script>
 
   <style>
+    /* 相关阅读 */
+    .related {
+      max-width: 720px;
+      margin: 2.5rem auto 0;
+      padding: 1.5rem 1rem 0;
+      border-top: 1px solid rgba(0, 0, 0, .08);
+      box-sizing: border-box;
+    }
+    .related__title {
+      font-size: 1.125rem;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: .75rem;
+    }
+    .related__item {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: .75rem 0;
+      border-bottom: 1px solid rgba(0, 0, 0, .06);
+      text-decoration: none;
+      color: #333;
+    }
+    .related__item:hover .related__item-title { color: #8A6E00; }
+    .related__item-title {
+      font-size: .95rem;
+      line-height: 1.5;
+      transition: color .2s ease;
+    }
+    .related__item-date {
+      flex-shrink: 0;
+      margin-left: 1rem;
+      font-size: .8rem;
+      color: #999;
+    }
+
     /* Valine 经典主题皮肤 - 居中版 */
     .comment-section {
       max-width: 720px; /* 限制最大宽度，保持与推文文章主体宽度一致 */
